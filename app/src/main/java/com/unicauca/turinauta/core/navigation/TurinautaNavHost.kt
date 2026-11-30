@@ -196,6 +196,13 @@ fun TurinautaNavHost(
             arguments = listOf(navArgument(TurinautaRoutes.ARG_STAMP_ID) { type = NavType.StringType }),
         ) { entry ->
             val stampId = entry.arguments?.getString(TurinautaRoutes.ARG_STAMP_ID).orEmpty()
+            val backButtonLabel = remember(entry.id) {
+                if (navController.previousBackStackEntry?.destination?.route == TurinautaRoutes.MY_STAMPS) {
+                    "Volver a mis sellos"
+                } else {
+                    "Volver a mis colecciones"
+                }
+            }
             StampDetailRoute(
                 stampId = stampId,
                 collectionRepository = container.collectionRepository,
@@ -203,11 +210,7 @@ fun TurinautaNavHost(
                 authRepository = container.authRepository,
                 onBackClick = { navController.popBackStack() },
                 onPlaceClick = { placeId -> navController.navigate(TurinautaRoutes.placeDetail(placeId)) },
-                backButtonLabel = if (navController.previousBackStackEntry?.destination?.route == TurinautaRoutes.MY_STAMPS) {
-                    "Volver a mis sellos"
-                } else {
-                    "Volver a mis colecciones"
-                },
+                backButtonLabel = backButtonLabel,
             )
         }
 
