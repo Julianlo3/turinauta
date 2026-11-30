@@ -412,23 +412,24 @@ private fun ProfileLocationCard() {
         shape = shape,
         modifier = Modifier.fillMaxWidth()
             .border(TurinautaDimens.CardBorderWidth, SubtleOutline, shape)
+            .clip(shape)
             .semantics(mergeDescendants = true) {},
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(SoftTealContainer),
+                modifier = Modifier.size(50.dp).clip(CircleShape).background(SoftTealContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.LocationOn, contentDescription = null,
-                    tint = DeepTeal, modifier = Modifier.size(22.dp))
+                    tint = DeepTeal, modifier = Modifier.size(24.dp))
             }
-            Column {
-                Text("Ciudad disponible", style = MaterialTheme.typography.bodySmall, color = SlateMedium)
-                Text("Popayán, Cauca", style = MaterialTheme.typography.titleMedium, color = SlateDark)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Ciudad disponible", style = MaterialTheme.typography.titleMedium, color = SlateDark)
+                Text("Popayán, Cauca", style = MaterialTheme.typography.bodyMedium, color = SlateMedium)
             }
         }
     }
