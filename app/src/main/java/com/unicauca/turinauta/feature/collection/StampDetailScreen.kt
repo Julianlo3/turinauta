@@ -79,6 +79,7 @@ fun StampDetailRoute(
     authRepository: AuthRepository,
     onBackClick: () -> Unit,
     onPlaceClick: (String) -> Unit,
+    backButtonLabel: String = "Volver a mis colecciones",
     modifier: Modifier = Modifier,
 ) {
     val viewModel: StampDetailViewModel = viewModel(
@@ -86,7 +87,8 @@ fun StampDetailRoute(
         factory = StampDetailViewModel.factory(stampId, collectionRepository, catalogRepository, authRepository),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    StampDetailScreen(uiState, onBackClick, viewModel::refresh, onPlaceClick, viewModel::selectStamp, modifier)
+    StampDetailScreen(uiState, onBackClick, viewModel::refresh, onPlaceClick, viewModel::selectStamp,
+        backButtonLabel, modifier)
 }
 
 @Composable
@@ -96,6 +98,7 @@ fun StampDetailScreen(
     onRetryClick: () -> Unit,
     onPlaceClick: (String) -> Unit,
     onStampClick: (String) -> Unit,
+    backButtonLabel: String = "Volver a mis colecciones",
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -107,7 +110,7 @@ fun StampDetailScreen(
                 Button(
                     onClick = onBackClick,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = TurinautaDimens.ScreenHorizontalPadding, vertical = 12.dp),
-                ) { Text("Volver a mis colecciones") }
+                ) { Text(backButtonLabel) }
             }
         },
     ) { innerPadding ->

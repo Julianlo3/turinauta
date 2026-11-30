@@ -97,38 +97,22 @@ class Phase5ViewModelsTest {
     }
 
     @Test
-    fun profileViewModelLoadsStatsAndClearsPrivateStateOnSignOut() = runTest(testDispatcher) {
+    fun profileViewModelClearsPrivateStateOnSignOut() = runTest(testDispatcher) {
         val authRepo = MutableAuthRepo(
             initialUser = UserProfile("u1", "Julián", "julian@unicauca.edu.co"),
         )
-        val visitRepo = StubVisitRepo(
-            listOf(
-                VisitRecord(
-                    id = "v1",
-                    placeId = "p1",
-                    placeName = "Cocina del Barrio",
-                    visitedAtIso = "2026-11-24T19:00:00Z",
-                    stampTitle = "Sabores de Fogón",
-                ),
-            ),
-        )
-        val collectionRepo = StubCollectionRepo()
-
-        val vm = ProfileViewModel(authRepo, visitRepo, collectionRepo)
+        val vm = ProfileViewModel(authRepo)
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.isAuthenticated)
-        assertEquals(1, vm.uiState.value.visitedPlacesCount)
-        assertEquals(1, vm.uiState.value.earnedStampsCount)
+        assertEquals("Julián", vm.uiState.value.user?.displayName)
 
-        // HU-25: al cerrar sesión limpia perfil, visitas y sellos inmediatamente
+        // HU-25: al cerrar sesión limpia el perfil privado inmediatamente.
         vm.signOut()
         advanceUntilIdle()
 
         assertFalse(vm.uiState.value.isAuthenticated)
         assertNull(vm.uiState.value.user)
-        assertEquals(0, vm.uiState.value.visitedPlacesCount)
-        assertEquals(0, vm.uiState.value.earnedStampsCount)
     }
 
     @Test

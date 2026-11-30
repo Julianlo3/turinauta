@@ -61,6 +61,7 @@ object TurinautaRoutes {
 
     const val AUTH = "auth"
     const val VISIT_HISTORY = "visit_history"
+    const val MY_STAMPS = "my_stamps"
     const val ABOUT = "about"
     const val HOW_IT_WORKS = "how_it_works"
     const val PHOTOS_AND_LOCATION = "photos_and_location"

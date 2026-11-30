@@ -5,9 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.unicauca.turinauta.core.model.UserProfile
 import com.unicauca.turinauta.data.repository.AuthRepository
-import com.unicauca.turinauta.data.repository.CollectionRepository
-import com.unicauca.turinauta.data.repository.VisitRepository
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,17 +14,12 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     val user: UserProfile? = null,
     val isAuthenticated: Boolean = false,
-    val visitedPlacesCount: Int = 0,
-    val earnedStampsCount: Int = 0,
-    val isLoadingStats: Boolean = false,
     val isSigningOut: Boolean = false,
     val errorMessage: String? = null,
 )
 
 class ProfileViewModel(
     private val authRepository: AuthRepository,
-    private val visitRepository: VisitRepository,
-    private val collectionRepository: CollectionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -55,7 +47,6 @@ class ProfileViewModel(
                             errorMessage = null,
                         )
                     }
-                    loadPrivateStats()
                 }
             }
         }
@@ -64,38 +55,12 @@ class ProfileViewModel(
     fun refresh() {
         if (!authRepository.isAuthenticated.value) return
         viewModelScope.launch {
-            authRepository.refreshProfile()
-            loadPrivateStats()
-        }
-    }
-
-    private fun loadPrivateStats() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingStats = true, errorMessage = null) }
-            val visitsDeferred = async { visitRepository.getMyVisitHistory() }
-            val collectionsDeferred = async { collectionRepository.getMyCollectionProgress() }
-
-            val visitsResult = visitsDeferred.await()
-            val collectionsResult = collectionsDeferred.await()
-
-            val visits = visitsResult.getOrDefault(emptyList())
-            val collections = collectionsResult.getOrDefault(emptyList())
-            val failure = visitsResult.exceptionOrNull() ?: collectionsResult.exceptionOrNull()
-
-            _uiState.update { current ->
-                if (!current.isAuthenticated) {
-                    ProfileUiState()
-                } else {
-                    current.copy(
-                        visitedPlacesCount = visits.size,
-                        earnedStampsCount = collections.sumOf { it.earnedStamps },
-                        isLoadingStats = false,
-                        errorMessage = if (failure != null) {
-                            "No pudimos actualizar tu resumen privado. Intenta nuevamente."
-                        } else {
-                            null
-                        },
-                    )
+            _uiState.update { it.copy(errorMessage = null) }
+            authRepository.refreshProfile().onFailure {
+                _uiState.update { current ->
+                    if (current.isAuthenticated) {
+                        current.copy(errorMessage = "No pudimos actualizar tu perfil. Intenta nuevamente.")
+                    } else current
                 }
             }
         }
@@ -110,26 +75,16 @@ class ProfileViewModel(
             _uiState.value = ProfileUiState(
                 user = null,
                 isAuthenticated = false,
-                visitedPlacesCount = 0,
-                earnedStampsCount = 0,
                 isSigningOut = false,
             )
         }
     }
 
     companion object {
-        fun factory(
-            authRepository: AuthRepository,
-            visitRepository: VisitRepository,
-            collectionRepository: CollectionRepository,
-        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        fun factory(authRepository: AuthRepository): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                ProfileViewModel(
-                    authRepository = authRepository,
-                    visitRepository = visitRepository,
-                    collectionRepository = collectionRepository,
-                ) as T
+                ProfileViewModel(authRepository) as T
         }
     }
 }

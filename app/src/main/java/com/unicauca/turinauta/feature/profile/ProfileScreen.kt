@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,14 +57,12 @@ import coil.compose.SubcomposeAsyncImage
 import com.unicauca.turinauta.core.designsystem.DeepTeal
 import com.unicauca.turinauta.core.designsystem.ErrorContainerLight
 import com.unicauca.turinauta.core.designsystem.ErrorRed
-import com.unicauca.turinauta.core.designsystem.MutedOchre
 import com.unicauca.turinauta.core.designsystem.OnDeepTeal
 import com.unicauca.turinauta.core.designsystem.OnErrorContainerDark
 import com.unicauca.turinauta.core.designsystem.OnSoftTealContainer
 import com.unicauca.turinauta.core.designsystem.PureWhite
 import com.unicauca.turinauta.core.designsystem.SlateDark
 import com.unicauca.turinauta.core.designsystem.SlateMedium
-import com.unicauca.turinauta.core.designsystem.SoftOchreContainer
 import com.unicauca.turinauta.core.designsystem.SoftTealContainer
 import com.unicauca.turinauta.core.designsystem.SubtleOutline
 import com.unicauca.turinauta.core.designsystem.TurinautaDimens
@@ -75,17 +72,14 @@ import com.unicauca.turinauta.core.designsystem.TurinautaTheme
 import com.unicauca.turinauta.core.designsystem.WarmIvory
 import com.unicauca.turinauta.core.model.UserProfile
 import com.unicauca.turinauta.data.repository.AuthRepository
-import com.unicauca.turinauta.data.repository.CollectionRepository
-import com.unicauca.turinauta.data.repository.VisitRepository
 import java.util.Locale
 
 @Composable
 fun ProfileRoute(
     authRepository: AuthRepository,
-    visitRepository: VisitRepository,
-    collectionRepository: CollectionRepository,
     onSignInClick: () -> Unit,
     onOpenVisitHistory: () -> Unit,
+    onOpenMyStamps: () -> Unit,
     onOpenCollection: () -> Unit,
     onOpenHowItWorks: () -> Unit,
     onOpenPhotosLocation: () -> Unit,
@@ -93,11 +87,7 @@ fun ProfileRoute(
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ProfileViewModel = viewModel(
-        factory = ProfileViewModel.factory(
-            authRepository = authRepository,
-            visitRepository = visitRepository,
-            collectionRepository = collectionRepository,
-        ),
+        factory = ProfileViewModel.factory(authRepository),
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -106,6 +96,7 @@ fun ProfileRoute(
         uiState = uiState,
         onSignInClick = onSignInClick,
         onOpenVisitHistory = onOpenVisitHistory,
+        onOpenMyStamps = onOpenMyStamps,
         onOpenCollection = onOpenCollection,
         onOpenHowItWorks = onOpenHowItWorks,
         onOpenPhotosLocation = onOpenPhotosLocation,
@@ -165,6 +156,7 @@ fun ProfileScreen(
     uiState: ProfileUiState,
     onSignInClick: () -> Unit,
     onOpenVisitHistory: () -> Unit,
+    onOpenMyStamps: () -> Unit,
     onOpenCollection: () -> Unit,
     onOpenHowItWorks: () -> Unit,
     onOpenPhotosLocation: () -> Unit,
@@ -291,31 +283,6 @@ fun ProfileScreen(
             }
         }
 
-        // Resumen de actividad privada
-        item(key = "profile_stats") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ProfileStatCard(
-                    label = "Visitas",
-                    value = if (uiState.isLoadingStats) "—" else "${uiState.visitedPlacesCount}",
-                    icon = Icons.Outlined.History,
-                    iconTint = DeepTeal,
-                    iconBackground = SoftTealContainer,
-                    modifier = Modifier.weight(1f),
-                )
-                ProfileStatCard(
-                    label = "Sellos",
-                    value = if (uiState.isLoadingStats) "—" else "${uiState.earnedStampsCount}",
-                    icon = Icons.Rounded.WorkspacePremium,
-                    iconTint = MutedOchre,
-                    iconBackground = SoftOchreContainer,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
         if (uiState.errorMessage != null) {
             item(key = "profile_error") {
                 Surface(
@@ -356,9 +323,15 @@ fun ProfileScreen(
                     onClick = onOpenVisitHistory,
                 )
                 ProfileActionCard(
+                    icon = Icons.Rounded.WorkspacePremium,
+                    title = "Mis sellos",
+                    subtitle = "Revisa los sellos que has obtenido",
+                    onClick = onOpenMyStamps,
+                )
+                ProfileActionCard(
                     icon = Icons.Outlined.CollectionsBookmark,
-                    title = "Colecciones y sellos",
-                    subtitle = "Mira tu avance y tus sellos",
+                    title = "Colecciones",
+                    subtitle = "Mira tu avance en cada colección",
                     onClick = onOpenCollection,
                 )
             }
@@ -502,43 +475,6 @@ private fun InitialsAvatar(initials: String) {
 }
 
 @Composable
-private fun ProfileStatCard(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    iconTint: androidx.compose.ui.graphics.Color,
-    iconBackground: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(TurinautaDimens.CardCornerRadius)
-    Surface(
-        color = PureWhite,
-        shape = shape,
-        modifier = modifier
-            .border(TurinautaDimens.CardBorderWidth, SubtleOutline, shape)
-            .semantics(mergeDescendants = true) {},
-    ) {
-        Row(
-            modifier = Modifier.padding(10.dp).heightIn(min = 58.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(iconBackground),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-            }
-            Box(modifier = Modifier.width(1.dp).height(38.dp).background(SubtleOutline))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(value, style = MaterialTheme.typography.headlineMedium, color = DeepTeal)
-                Text(label, style = MaterialTheme.typography.bodySmall, color = SlateMedium)
-            }
-        }
-    }
-}
-
-@Composable
 private fun ProfileActionCard(
     icon: ImageVector,
     title: String,
@@ -610,11 +546,10 @@ private fun ProfileScreenSignedInPreview() {
                     email = "julian@unicauca.edu.co",
                 ),
                 isAuthenticated = true,
-                visitedPlacesCount = 3,
-                earnedStampsCount = 3,
             ),
             onSignInClick = {},
             onOpenVisitHistory = {},
+            onOpenMyStamps = {},
             onOpenCollection = {},
             onOpenHowItWorks = {},
             onOpenPhotosLocation = {},

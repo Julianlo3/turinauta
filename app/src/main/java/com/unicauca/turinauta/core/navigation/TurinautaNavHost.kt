@@ -23,6 +23,7 @@ import com.unicauca.turinauta.data.AppContainer
 import com.unicauca.turinauta.feature.auth.AuthRoute
 import com.unicauca.turinauta.feature.collection.CollectionRoute
 import com.unicauca.turinauta.feature.collection.CollectionViewModel
+import com.unicauca.turinauta.feature.collection.MyStampsRoute
 import com.unicauca.turinauta.feature.collection.StampDetailRoute
 import com.unicauca.turinauta.feature.explore.ExploreRoute
 import com.unicauca.turinauta.feature.explore.ExploreViewModel
@@ -134,10 +135,9 @@ fun TurinautaNavHost(
 
                     TopLevelDestination.PROFILE -> ProfileRoute(
                         authRepository = container.authRepository,
-                        visitRepository = container.visitRepository,
-                        collectionRepository = container.collectionRepository,
                         onSignInClick = { navController.navigate(TurinautaRoutes.AUTH) },
                         onOpenVisitHistory = { navController.navigate(TurinautaRoutes.VISIT_HISTORY) },
+                        onOpenMyStamps = { navController.navigate(TurinautaRoutes.MY_STAMPS) },
                         onOpenCollection = { onNavigateToTopLevel(TopLevelDestination.COLLECTION) },
                         onOpenHowItWorks = { navController.navigate(TurinautaRoutes.HOW_IT_WORKS) },
                         onOpenPhotosLocation = { navController.navigate(TurinautaRoutes.PHOTOS_AND_LOCATION) },
@@ -203,6 +203,11 @@ fun TurinautaNavHost(
                 authRepository = container.authRepository,
                 onBackClick = { navController.popBackStack() },
                 onPlaceClick = { placeId -> navController.navigate(TurinautaRoutes.placeDetail(placeId)) },
+                backButtonLabel = if (navController.previousBackStackEntry?.destination?.route == TurinautaRoutes.MY_STAMPS) {
+                    "Volver a mis sellos"
+                } else {
+                    "Volver a mis colecciones"
+                },
             )
         }
 
@@ -226,6 +231,16 @@ fun TurinautaNavHost(
                 onPlaceClick = { placeId ->
                     navController.navigate(TurinautaRoutes.placeDetail(placeId))
                 },
+                onExploreClick = { onNavigateToTopLevel(TopLevelDestination.EXPLORE) },
+                onSignInClick = { navController.navigate(TurinautaRoutes.AUTH) },
+            )
+        }
+
+        composable(TurinautaRoutes.MY_STAMPS) {
+            MyStampsRoute(
+                viewModel = collectionViewModel,
+                onBackClick = { navController.popBackStack() },
+                onStampClick = { stampId -> navController.navigate(TurinautaRoutes.stampDetail(stampId)) },
                 onExploreClick = { onNavigateToTopLevel(TopLevelDestination.EXPLORE) },
                 onSignInClick = { navController.navigate(TurinautaRoutes.AUTH) },
             )
